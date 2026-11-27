@@ -27,7 +27,7 @@ On the ground, the work is slow and error-prone:
 **Who it affects:** farmers and landowners (delays, repeated visits), and village accountants, revenue inspectors and tahsildars (heavy file volume, repeated checking, no clear view of what is urgent).
 
 > **Note on accuracy:** the three-step flow and the roles below are a simplified model of the mutation process, built for this assignment. Exact roles, timelines and forms differ by state and by how the Bhoomi / Nada Kacheri system is configured. The 30-day deadline used in this app is an assumption and is set in one place in the seed script.
-> `<ADD: what you verified and with whom, if you spoke to anyone or checked the Karnataka Land Revenue Act rules>`
+
 
 ---
 
