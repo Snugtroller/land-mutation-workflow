@@ -2,7 +2,7 @@
 
 A workflow application that helps village and taluk-level revenue officers process **land record mutation requests** (changing the owner on a land record after a sale, inheritance, partition or gift) step by step, with AI assistance at each step and a human always making the final decision.
 
-- **Live app:** `<ADD LIVE URL>`
+
 - **Demo logins** (password for all: `demo1234`)
 
 | Role                    | Email               | Step they own         |
@@ -11,7 +11,6 @@ A workflow application that helps village and taluk-level revenue officers proce
 | Revenue Inspector (RI)  | `ri@demo.in`        | 2. Field verification |
 | Tahsildar               | `tahsildar@demo.in` | 3. Decision           |
 
-- **Video walkthrough (optional):** `<ADD LINK>`
 
 ---
 
