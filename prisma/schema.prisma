@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  VA
+  RI
+  TAHSILDAR
+}
+
+// Workflow position of an application
+enum Status {
+  INTAKE        // Step 1: Village Accountant
+  VERIFICATION  // Step 2: Revenue Inspector
+  DECISION      // Step 3: Tahsildar
+  APPROVED
+  REJECTED
+}
+
+enum MutationType {
+  SALE
+  INHERITANCE
+  PARTITION
+  GIFT
+}
+
+enum HistoryAction {
+  SUBMITTED
+  FORWARDED
+  RETURNED
+  APPROVED
+  REJECTED
+  STEP_SAVED
+  AI_SUGGESTED
+  AI_ACCEPTED
+  AI_EDITED
+  AI_DISMISSED
+}
+
+enum WorkerAction {
+  PENDING
+  ACCEPTED
+  EDITED
+  DISMISSED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+
+  history     HistoryEvent[]
+  suggestions AiSuggestion[]
+  steps       StepRecord[]
+}
+
+model Application {
+  id             String       @id @default(cuid())
+  refNo          String       @unique
+  mutationType   MutationType
+  applicantName  String       // person asking for the mutation (buyer / heir / etc.)
+  otherPartyName String       // seller / deceased owner / donor
+  village        String
+  hobli          String
+  taluk          String
+  surveyNo       String
+  declaredExtent Float        // acres, as stated in the application
+  status         Status       @default(INTAKE)
+  wasReturned    Boolean      @default(false) // true if sent back and not yet reworked
+  returnReason   String?
+  submittedAt    DateTime
+  dueAt          DateTime     // statutory deadline (assumed 30 days; verify)
+  updatedAt      DateTime     @updatedAt
+
+  documents   Document[]
+  steps       StepRecord[]
+  history     HistoryEvent[]
+  suggestions AiSuggestion[]
+
+  @@index([status])
+  @@index([dueAt])
+}
+
+model Document {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  type          String      // e.g. "RTC (Pahani)", "Sale Deed", "Death Certificate"
+  content       String      // seeded text of the document (no OCR in this demo)
+}
+
+// The worker's saved work for each step (checklist answers, remarks, notice text)
+model StepRecord {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  step          Status      // INTAKE | VERIFICATION | DECISION
+  data          Json
+  completedById String
+  completedBy   User        @relation(fields: [completedById], references: [id])
+  completedAt   DateTime    @default(now())
+}
+
+// Append-only: the app code must only ever create rows here, never update or delete.
+model HistoryEvent {
+  id            String        @id @default(cuid())
+  applicationId String
+  application   Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  action        HistoryAction
+  fromStatus    Status?
+  toStatus      Status?
+  actorId       String?
+  actor         User?         @relation(fields: [actorId], references: [id])
+  note          String?
+  meta          Json?
+  createdAt     DateTime      @default(now())
+
+  @@index([applicationId, createdAt])
+}
+
+model AiSuggestion {
+  id            String       @id @default(cuid())
+  applicationId String
+  application   Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  step          Status
+  kind          String       // "INTAKE_CHECK" | "VERIFICATION_PLAN" | "DECISION_SUMMARY"
+  output        Json         // validated structured output from the model
+  model         String
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  workerAction  WorkerAction @default(PENDING)
+  finalText     String?      // what the worker actually kept after editing
+  createdAt     DateTime     @default(now())
+  actedAt       DateTime?
+}
